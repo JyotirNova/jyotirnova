@@ -30,11 +30,12 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org com.jyotirnova .
 
+      - name: Enable internet permission
+        run: |
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+
       - name: Install dependencies
         run: flutter pub get
-
-      - name: Build debug APK
-        run: flutter build apk --debug
 
       - name: Build debug APK
         run: flutter build apk --debug

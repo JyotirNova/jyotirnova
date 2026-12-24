@@ -10,9 +10,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-    dependencies:
-  flutter:
-    sdk: flutter
   shared_preferences: ^2.5.3
 
 dev_dependencies:

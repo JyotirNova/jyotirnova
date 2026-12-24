@@ -6,13 +6,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const Color navy = Color(0xFF080F25);
 const Color navy2 = Color(0xFF111D3A);
+const Color navy3 = Color(0xFF1A294B);
 const Color gold = Color(0xFFE5BD68);
 const Color cream = Color(0xFFF5EBD5);
+const Color muted = Color(0xFFB7C1D6);
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const JyotirNovaApp());
 }
+
+// ------------------------------------------------------------
+// BIRTH PROFILE
+// ------------------------------------------------------------
 
 class BirthProfile {
   final String name;
@@ -27,22 +33,28 @@ class BirthProfile {
     required this.place,
   });
 
-  Map<String, dynamic> toJson() => {
-        'name': name,
-        'date': date,
-        'time': time,
-        'place': place,
-      };
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'date': date,
+      'time': time,
+      'place': place,
+    };
+  }
 
   factory BirthProfile.fromJson(Map<String, dynamic> json) {
     return BirthProfile(
-      name: json['name'] ?? '',
-      date: json['date'] ?? '',
-      time: json['time'] ?? '',
-      place: json['place'] ?? '',
+      name: json['name']?.toString() ?? '',
+      date: json['date']?.toString() ?? '',
+      time: json['time']?.toString() ?? '',
+      place: json['place']?.toString() ?? '',
     );
   }
 }
+
+// ------------------------------------------------------------
+// APPLICATION
+// ------------------------------------------------------------
 
 class JyotirNovaApp extends StatelessWidget {
   const JyotirNovaApp({super.key});
@@ -55,6 +67,7 @@ class JyotirNovaApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: navy,
+        primaryColor: gold,
         colorScheme: const ColorScheme.dark(
           primary: gold,
           secondary: gold,
@@ -67,22 +80,39 @@ class JyotirNovaApp extends StatelessWidget {
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: navy2,
-          labelStyle: const TextStyle(color: gold),
+          fillColor: navy3,
+          labelStyle: const TextStyle(color: muted),
+          hintStyle: const TextStyle(color: muted),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: gold),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: gold.withAlpha(65)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: gold, width: 1.5),
           ),
         ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: navy2,
+          indicatorColor: navy3,
+          labelTextStyle: WidgetStatePropertyAll(
+            TextStyle(fontSize: 11, color: cream),
+          ),
+        ),
+        useMaterial3: true,
       ),
       home: const MainShell(),
     );
   }
 }
+
+// ------------------------------------------------------------
+// MAIN NAVIGATION
+// ------------------------------------------------------------
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -115,19 +145,24 @@ class _MainShellState extends State<MainShell> {
     }
 
     if (mounted) {
-      setState(() => loading = false);
+      setState(() {
+        loading = false;
+      });
     }
   }
 
   Future<void> saveProfile(BirthProfile newProfile) async {
     final prefs = await SharedPreferences.getInstance();
+
     await prefs.setString(
       'birth_profile',
       jsonEncode(newProfile.toJson()),
     );
 
     if (mounted) {
-      setState(() => profile = newProfile);
+      setState(() {
+        profile = newProfile;
+      });
     }
   }
 
@@ -135,7 +170,9 @@ class _MainShellState extends State<MainShell> {
     final result = await Navigator.push<BirthProfile>(
       context,
       MaterialPageRoute(
-        builder: (_) => BirthDetailsPage(existingProfile: profile),
+        builder: (_) => BirthDetailsPage(
+          existingProfile: profile,
+        ),
       ),
     );
 
@@ -144,51 +181,79 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void navigateTo(int index) {
+    if (index < 0 || index > 4) return;
+
+    setState(() {
+      selectedIndex = index;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: gold)),
+        body: Center(
+          child: CircularProgressIndicator(color: gold),
+        ),
       );
     }
 
     final pages = [
-      HomePage(profile: profile, onCreate: openBirthForm),
-      KundaliPage(profile: profile, onCreate: openBirthForm),
+      HomePage(
+        profile: profile,
+        onCreate: openBirthForm,
+        onNavigate: navigateTo,
+      ),
+      KundaliPage(
+        profile: profile,
+        onCreate: openBirthForm,
+      ),
       const InsightsPage(),
       const MatchPage(),
-      ProfilePage(profile: profile, onCreate: openBirthForm),
+      ProfilePage(
+        profile: profile,
+        onCreate: openBirthForm,
+      ),
     ];
 
     return Scaffold(
-      body: SafeArea(child: pages[selectedIndex]),
-      bottomNavigationBar: NavigationBar(
+      body: SafeArea(
+        child: IndexedStack(
+          index: selectedIndex,
+          children: pages,
+        ),
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
         backgroundColor: navy2,
-        indicatorColor: gold.withValues(alpha: 0.18),
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
+        currentIndex: selectedIndex,
+        selectedItemColor: gold,
+        unselectedItemColor: muted,
+        showUnselectedLabels: true,
+        selectedFontSize: 12,
+        unselectedFontSize: 11,
+        onTap: navigateTo,
+        items: const [
+          BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: gold),
+            activeIcon: Icon(Icons.home),
             label: 'Home',
           ),
-          NavigationDestination(
+          BottomNavigationBarItem(
             icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome, color: gold),
+            activeIcon: Icon(Icons.auto_awesome),
             label: 'Kundali',
           ),
-          NavigationDestination(
+          BottomNavigationBarItem(
             icon: Icon(Icons.lightbulb_outline),
             label: 'Insights',
           ),
-          NavigationDestination(
+          BottomNavigationBarItem(
             icon: Icon(Icons.favorite_outline),
             label: 'Match',
           ),
-          NavigationDestination(
+          BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
             label: 'Profile',
           ),
@@ -198,6 +263,10 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
+// ------------------------------------------------------------
+// BRAND HEADER
+// ------------------------------------------------------------
+
 class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
 
@@ -205,7 +274,11 @@ class BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const Icon(Icons.brightness_7, color: gold, size: 42),
+        const Icon(
+          Icons.auto_awesome,
+          color: gold,
+          size: 43,
+        ),
         const SizedBox(height: 8),
         const Text(
           'JYOTIRNOVA',
@@ -216,13 +289,14 @@ class BrandHeader extends StatelessWidget {
             letterSpacing: 4,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Ancient Wisdom. Cosmic Intelligence.',
+        const SizedBox(height: 5),
+        const Text(
+          'ANCIENT WISDOM. COSMIC INTELLIGENCE.',
+          textAlign: TextAlign.center,
           style: TextStyle(
-            color: cream.withValues(alpha: 0.75),
-            fontSize: 12,
-            letterSpacing: 1,
+            color: muted,
+            fontSize: 9,
+            letterSpacing: 1.5,
           ),
         ),
       ],
@@ -230,86 +304,117 @@ class BrandHeader extends StatelessWidget {
   }
 }
 
+// ------------------------------------------------------------
+// REUSABLE SECTION TITLE
+// ------------------------------------------------------------
+
 class SectionTitle extends StatelessWidget {
   final String title;
-  const SectionTitle(this.title, {super.key});
+  final String? subtitle;
+
+  const SectionTitle({
+    super.key,
+    required this.title,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: gold,
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: cream,
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 5),
+          Text(
+            subtitle!,
+            style: const TextStyle(
+              color: muted,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
 
-class ProfileCard extends StatelessWidget {
-  final BirthProfile? profile;
-  final VoidCallback onCreate;
+// ------------------------------------------------------------
+// REUSABLE FEATURE TILE
+// ------------------------------------------------------------
 
-  const ProfileCard({
+class FeatureTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  const FeatureTile({
     super.key,
-    required this.profile,
-    required this.onCreate,
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
       color: navy2,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: gold.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: gold.withAlpha(45)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: profile == null
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SectionTitle('Your Birth Profile'),
-                  const SizedBox(height: 12),
-                  const Text('Add your birth details to begin.'),
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    onPressed: onCreate,
-                    child: const Text('Create Birth Profile'),
-                  ),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SectionTitle('Your Birth Profile'),
-                  const SizedBox(height: 12),
-                  Text('Name: ${profile!.name}'),
-                  Text('Date: ${profile!.date}'),
-                  Text('Time: ${profile!.time}'),
-                  Text('Place: ${profile!.place}'),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: onCreate,
-                    child: const Text('Edit Details'),
-                  ),
-                ],
-              ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(13),
+        leading: Icon(icon, color: gold, size: 30),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: cream,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(
+            description,
+            style: const TextStyle(color: muted, fontSize: 12),
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          color: gold,
+          size: 15,
+        ),
+        onTap: onTap,
       ),
     );
   }
 }
 
+// ------------------------------------------------------------
+// HOME PAGE
+// ------------------------------------------------------------
+
 class HomePage extends StatelessWidget {
   final BirthProfile? profile;
   final VoidCallback onCreate;
+  final ValueChanged<int> onNavigate;
 
   const HomePage({
     super.key,
     required this.profile,
     required this.onCreate,
+    required this.onNavigate,
   });
 
   @override
@@ -317,85 +422,388 @@ class HomePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const SizedBox(height: 18),
+        const SizedBox(height: 15),
         const BrandHeader(),
-        const SizedBox(height: 32),
+        const SizedBox(height: 30),
         const Text(
           'Welcome to your cosmic journey',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: cream, fontSize: 21),
+          style: TextStyle(
+            color: cream,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        const SizedBox(height: 24),
-        ProfileCard(profile: profile, onCreate: onCreate),
-        const SizedBox(height: 24),
-        const SectionTitle('Explore JyotirNova'),
-        const SizedBox(height: 14),
-        const FeatureTile(
+        const SizedBox(height: 8),
+        const Text(
+          'Explore Vedic astrology through JyotirNova.',
+          style: TextStyle(color: muted),
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(19),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [navy3, navy2],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: gold.withAlpha(90)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.account_circle_outlined,
+                color: gold,
+                size: 32,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                profile == null
+                    ? 'Begin your journey'
+                    : 'Welcome, ${profile!.name}',
+                style: const TextStyle(
+                  color: cream,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                profile == null
+                    ? 'Create your birth profile to get started.'
+                    : '${profile!.date}  •  ${profile!.time}\n${profile!.place}',
+                style: const TextStyle(
+                  color: muted,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 17),
+              ElevatedButton.icon(
+                onPressed: onCreate,
+                icon: const Icon(Icons.edit_calendar),
+                label: Text(
+                  profile == null
+                      ? 'Create Birth Profile'
+                      : 'Edit Birth Details',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: gold,
+                  foregroundColor: navy,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+        const SectionTitle(
+          title: 'Explore JyotirNova',
+          subtitle: 'Your astrology tools in one place',
+        ),
+        const SizedBox(height: 12),
+        FeatureTile(
           icon: Icons.auto_awesome,
           title: 'Vedic Kundali',
-          subtitle: 'Explore your birth chart',
+          description: 'Explore your birth chart and chart styles.',
+          onTap: () => onNavigate(1),
         ),
-        const FeatureTile(
-          icon: Icons.stars,
+        FeatureTile(
+          icon: Icons.grid_view,
           title: 'Divisional Charts',
-          subtitle: 'Discover traditional Vedic chart types',
+          description: 'Explore the D1 to D60 chart selection.',
+          onTap: () => onNavigate(1),
         ),
-        const FeatureTile(
-          icon: Icons.favorite,
+        FeatureTile(
+          icon: Icons.favorite_outline,
           title: 'Compatibility',
-          subtitle: 'Explore relationship compatibility',
+          description: 'Explore relationship compatibility features.',
+          onTap: () => onNavigate(3),
+        ),
+        FeatureTile(
+          icon: Icons.lightbulb_outline,
+          title: 'Astrology Insights',
+          description: 'Discover astrology learning and insights.',
+          onTap: () => onNavigate(2),
+        ),
+        const SizedBox(height: 25),
+        const Center(
+          child: Text(
+            'JyotirNova  •  Ancient Wisdom. Cosmic Intelligence.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 10),
+          ),
         ),
       ],
     );
   }
 }
 
-class FeatureTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
+// ------------------------------------------------------------
+// BIRTH DETAILS PAGE
+// ------------------------------------------------------------
 
-  const FeatureTile({
+class BirthDetailsPage extends StatefulWidget {
+  final BirthProfile? existingProfile;
+
+  const BirthDetailsPage({
     super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
+    this.existingProfile,
   });
 
   @override
+  State<BirthDetailsPage> createState() => _BirthDetailsPageState();
+}
+
+class _BirthDetailsPageState extends State<BirthDetailsPage> {
+  final nameController = TextEditingController();
+  final placeController = TextEditingController();
+
+  DateTime? selectedDate;
+  TimeOfDay? selectedTime;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final existing = widget.existingProfile;
+
+    if (existing != null) {
+      nameController.text = existing.name;
+      placeController.text = existing.place;
+
+      try {
+        selectedDate = DateTime.parse(existing.date);
+      } catch (_) {}
+
+      try {
+        final parts = existing.time.split(':');
+        selectedTime = TimeOfDay(
+          hour: int.parse(parts[0]),
+          minute: int.parse(parts[1]),
+        );
+      } catch (_) {}
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    placeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> chooseDate() async {
+    final now = DateTime.now();
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate ?? DateTime(2000, 1, 1),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      initialEntryMode: DatePickerEntryMode.calendar,
+      helpText: 'SELECT DATE OF BIRTH',
+    );
+
+    if (picked != null) {
+      setState(() {
+        selectedDate = picked;
+      });
+    }
+  }
+
+  Future<void> chooseTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: selectedTime ?? const TimeOfDay(hour: 12, minute: 0),
+      initialEntryMode: TimePickerEntryMode.dial,
+      helpText: 'SELECT TIME OF BIRTH',
+    );
+
+    if (picked != null) {
+      setState(() {
+        selectedTime = picked;
+      });
+    }
+  }
+
+  String get formattedDate {
+    if (selectedDate == null) return 'Select date of birth';
+
+    final d = selectedDate!;
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+
+    return '${d.day.toString().padLeft(2, '0')} '
+        '${months[d.month - 1]} ${d.year}';
+  }
+
+  void save() {
+    if (nameController.text.trim().isEmpty ||
+        placeController.text.trim().isEmpty ||
+        selectedDate == null ||
+        selectedTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please complete all birth details.'),
+        ),
+      );
+      return;
+    }
+
+    final date =
+        '${selectedDate!.year.toString().padLeft(4, '0')}-'
+        '${selectedDate!.month.toString().padLeft(2, '0')}-'
+        '${selectedDate!.day.toString().padLeft(2, '0')}';
+
+    final time =
+        '${selectedTime!.hour.toString().padLeft(2, '0')}:'
+        '${selectedTime!.minute.toString().padLeft(2, '0')}';
+
+    final profile = BirthProfile(
+      name: nameController.text.trim(),
+      date: date,
+      time: time,
+      place: placeController.text.trim(),
+    );
+
+    Navigator.pop(context, profile);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Card(
-      color: navy2,
-      child: ListTile(
-        leading: Icon(icon, color: gold, size: 30),
-        title: Text(title, style: const TextStyle(color: cream)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, color: gold, size: 16),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Birth Details'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(22),
+        children: [
+          const Icon(
+            Icons.auto_awesome,
+            color: gold,
+            size: 48,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Create your birth profile',
+            style: TextStyle(
+              color: cream,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Enter accurate birth information to prepare your astrology profile.',
+            style: TextStyle(color: muted, height: 1.5),
+          ),
+          const SizedBox(height: 25),
+          TextField(
+            controller: nameController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Full Name',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+          ),
+          const SizedBox(height: 17),
+          InkWell(
+            onTap: chooseDate,
+            borderRadius: BorderRadius.circular(14),
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Date of Birth',
+                prefixIcon: Icon(Icons.calendar_month),
+              ),
+              child: Text(
+                formattedDate,
+                style: TextStyle(
+                  color: selectedDate == null ? muted : cream,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 17),
+          InkWell(
+            onTap: chooseTime,
+            borderRadius: BorderRadius.circular(14),
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Time of Birth',
+                prefixIcon: Icon(Icons.access_time),
+              ),
+              child: Text(
+                selectedTime == null
+                    ? 'Select time of birth'
+                    : selectedTime!.format(context),
+                style: TextStyle(
+                  color: selectedTime == null ? muted : cream,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 17),
+          TextField(
+            controller: placeController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Birth Place',
+              hintText: 'Example: Hyderabad, India',
+              prefixIcon: Icon(Icons.location_on_outlined),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Please enter the city and country of birth.',
+            style: TextStyle(color: muted, fontSize: 11),
+          ),
+          const SizedBox(height: 30),
+          SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: save,
+              icon: const Icon(Icons.save_outlined),
+              label: const Text(
+                'Save Birth Details',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: navy,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
+// ------------------------------------------------------------
+// KUNDALI PAGE
+// ------------------------------------------------------------
+
 class KundaliPage extends StatefulWidget {
+  final BirthProfile? profile;
+  final VoidCallback onCreate;
+
   const KundaliPage({
     super.key,
     required this.profile,
     required this.onCreate,
   });
 
-  final BirthProfile? profile;
-  final VoidCallback onCreate;
-
   @override
   State<KundaliPage> createState() => _KundaliPageState();
 }
 
 class _KundaliPageState extends State<KundaliPage> {
-  String chartType = 'D1 - Rasi';
   String system = 'Vedic';
+  String chart = 'D1 - Rashi';
 
-  final List<String> charts = [
-    'D1 - Rasi',
+  final chartOptions = const [
+    'D1 - Rashi',
     'D2 - Hora',
     'D3 - Drekkana',
     'D4 - Chaturthamsa',
@@ -415,92 +823,194 @@ class _KundaliPageState extends State<KundaliPage> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = widget.profile;
+
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       children: [
         const BrandHeader(),
-        const SizedBox(height: 28),
-        const SectionTitle('Your Kundali'),
-        const SizedBox(height: 14),
-        if (widget.profile == null)
-          ProfileCard(
-            profile: widget.profile,
-            onCreate: widget.onCreate,
+        const SizedBox(height: 25),
+        const SectionTitle(
+          title: 'Kundali Explorer',
+          subtitle: 'Explore your Vedic astrology chart styles',
+        ),
+        const SizedBox(height: 20),
+        if (profile == null)
+          Card(
+            color: navy2,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.person_add_alt_1,
+                    color: gold,
+                    size: 35,
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Birth details required',
+                    style: TextStyle(
+                      color: cream,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Create your birth profile before exploring your chart.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton(
+                    onPressed: widget.onCreate,
+                    child: const Text('Add Birth Details'),
+                  ),
+                ],
+              ),
+            ),
           )
         else ...[
-          Text(
-            'Birth chart for ${widget.profile!.name}',
-            style: const TextStyle(color: cream, fontSize: 16),
-          ),
-          const SizedBox(height: 18),
-          DropdownButtonFormField<String>(
-            value: system,
-            decoration: const InputDecoration(labelText: 'Astrology System'),
-            items: const [
-              DropdownMenuItem(value: 'Vedic', child: Text('Vedic Astrology')),
-              DropdownMenuItem(value: 'KP', child: Text('KP Astrology')),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => system = value);
-            },
-          ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            value: chartType,
-            decoration: const InputDecoration(labelText: 'Select Chart'),
-            items: charts.map((chart) {
-              return DropdownMenuItem(
-                value: chart,
-                child: Text(chart),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) setState(() => chartType = value);
-            },
-          ),
-          const SizedBox(height: 22),
           Container(
-            height: 300,
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: cream,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: gold, width: 2),
+              color: navy2,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: gold.withAlpha(60)),
             ),
-            child: CustomPaint(
-              painter: KundaliPainter(),
-              child: Center(
-                child: Text(
-                  chartType.startsWith('D9')
-                      ? 'NAVAMSA D9'
-                      : chartType.startsWith('D1')
-                          ? 'RASI D1'
-                          : chartType.split(' - ').first.toUpperCase(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.name,
                   style: const TextStyle(
-                    color: navy,
+                    color: gold,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
                   ),
                 ),
-              ),
+                const SizedBox(height: 7),
+                Text(
+                  '${profile.date}  •  ${profile.time}',
+                  style: const TextStyle(color: cream),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  profile.place,
+                  style: const TextStyle(color: muted),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: widget.onCreate,
+                    icon: const Icon(Icons.edit, size: 16),
+                    label: const Text('Edit Details'),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            '$system system • $chartType',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: gold),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           const Text(
-            'Chart layout preview only. Planetary positions and astrological calculations will be added after integrating the calculation engine.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: cream, fontSize: 12),
+            'Astrology System',
+            style: TextStyle(color: cream, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: widget.onCreate,
-            icon: const Icon(Icons.edit),
-            label: const Text('Edit Birth Details'),
+          const SizedBox(height: 9),
+          DropdownButtonFormField<String>(
+            value: system,
+            dropdownColor: navy2,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.tune),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'Vedic',
+                child: Text('Vedic Astrology'),
+              ),
+              DropdownMenuItem(
+                value: 'KP',
+                child: Text('KP Astrology'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => system = value);
+              }
+            },
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Divisional Chart',
+            style: TextStyle(color: cream, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 9),
+          DropdownButtonFormField<String>(
+            value: chart,
+            isExpanded: true,
+            dropdownColor: navy2,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.grid_view),
+            ),
+            items: chartOptions.map((item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(
+                  item,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => chart = value);
+              }
+            },
+          ),
+          const SizedBox(height: 22),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: navy2,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: gold.withAlpha(70)),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  '$chart Chart Preview',
+                  style: const TextStyle(
+                    color: gold,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: CustomPaint(
+                    painter: KundaliPainter(),
+                    child: const Center(
+                      child: Icon(
+                        Icons.auto_awesome,
+                        color: gold,
+                        size: 32,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Chart layout preview only. Planetary positions, '
+                  'houses, ascendant and KP sub-lords are not yet calculated.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ],
@@ -508,38 +1018,60 @@ class _KundaliPageState extends State<KundaliPage> {
   }
 }
 
+// ------------------------------------------------------------
+// KUNDALI CHART PAINTER - VISUAL PREVIEW
+// ------------------------------------------------------------
+
 class KundaliPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = navy
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
+      ..color = gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
 
-    final rect = Rect.fromLTWH(10, 10, size.width - 20, size.height - 20);
+    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
+
     canvas.drawRect(rect, paint);
 
     final center = Offset(size.width / 2, size.height / 2);
 
+    final diamond = Path()
+      ..moveTo(center.dx, 0)
+      ..lineTo(size.width, center.dy)
+      ..lineTo(center.dx, size.height)
+      ..lineTo(0, center.dy)
+      ..close();
+
+    canvas.drawPath(diamond, paint);
+
     canvas.drawLine(
-      Offset(rect.left, rect.top),
-      Offset(rect.right, rect.bottom),
+      Offset(0, 0),
+      Offset(size.width, size.height),
       paint,
     );
+
     canvas.drawLine(
-      Offset(rect.right, rect.top),
-      Offset(rect.left, rect.bottom),
+      Offset(size.width, 0),
+      Offset(0, size.height),
       paint,
     );
+
+    final innerPaint = Paint()
+      ..color = gold.withAlpha(100)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8;
+
     canvas.drawLine(
-      Offset(center.dx, rect.top),
-      Offset(center.dx, rect.bottom),
-      paint,
+      Offset(center.dx, 0),
+      Offset(center.dx, size.height),
+      innerPaint,
     );
+
     canvas.drawLine(
-      Offset(rect.left, center.dy),
-      Offset(rect.right, center.dy),
-      paint,
+      Offset(0, center.dy),
+      Offset(size.width, center.dy),
+      innerPaint,
     );
   }
 
@@ -547,180 +1079,133 @@ class KundaliPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class BirthDetailsPage extends StatefulWidget {
-  final BirthProfile? existingProfile;
-
-  const BirthDetailsPage({super.key, this.existingProfile});
-
-  @override
-  State<BirthDetailsPage> createState() => _BirthDetailsPageState();
-}
-
-class _BirthDetailsPageState extends State<BirthDetailsPage> {
-  late final TextEditingController nameController;
-  late final TextEditingController placeController;
-  late final TextEditingController dateController;
-  late final TextEditingController timeController;
-
-  @override
-  void initState() {
-    super.initState();
-    nameController = TextEditingController(
-      text: widget.existingProfile?.name ?? '',
-    );
-    placeController = TextEditingController(
-      text: widget.existingProfile?.place ?? '',
-    );
-    dateController = TextEditingController(
-      text: widget.existingProfile?.date ?? '',
-    );
-    timeController = TextEditingController(
-      text: widget.existingProfile?.time ?? '',
-    );
-  }
-
-  @override
-  void dispose() {
-    nameController.dispose();
-    placeController.dispose();
-    dateController.dispose();
-    timeController.dispose();
-    super.dispose();
-  }
-
-  Future<void> chooseDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(2000),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-
-    if (picked != null) {
-      dateController.text =
-          '${picked.day.toString().padLeft(2, '0')}/'
-          '${picked.month.toString().padLeft(2, '0')}/'
-          '${picked.year}';
-    }
-  }
-
-  Future<void> chooseTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-
-    if (picked != null) {
-      timeController.text = picked.format(context);
-    }
-  }
-
-  void save() {
-    if (nameController.text.trim().isEmpty ||
-        dateController.text.trim().isEmpty ||
-        timeController.text.trim().isEmpty ||
-        placeController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please complete all birth details.')),
-      );
-      return;
-    }
-
-    Navigator.pop(
-      context,
-      BirthProfile(
-        name: nameController.text.trim(),
-        date: dateController.text.trim(),
-        time: timeController.text.trim(),
-        place: placeController.text.trim(),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Birth Details')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const BrandHeader(),
-          const SizedBox(height: 28),
-          TextField(
-            controller: nameController,
-            decoration: const InputDecoration(labelText: 'Full Name'),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: dateController,
-            readOnly: true,
-            onTap: chooseDate,
-            decoration: const InputDecoration(
-              labelText: 'Date of Birth',
-              suffixIcon: Icon(Icons.calendar_today, color: gold),
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: timeController,
-            readOnly: true,
-            onTap: chooseTime,
-            decoration: const InputDecoration(
-              labelText: 'Time of Birth',
-              suffixIcon: Icon(Icons.access_time, color: gold),
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: placeController,
-            decoration: const InputDecoration(
-              labelText: 'Place of Birth (City, Country)',
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: save,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: gold,
-              foregroundColor: navy,
-              padding: const EdgeInsets.all(16),
-            ),
-            child: const Text(
-              'Save Birth Details',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+// ------------------------------------------------------------
+// INSIGHTS PAGE
+// ------------------------------------------------------------
 
 class InsightsPage extends StatelessWidget {
   const InsightsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const SimplePage(
-      icon: Icons.lightbulb_outline,
-      title: 'Cosmic Insights',
-      subtitle: 'Your personalised astrological insights will appear here.',
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const BrandHeader(),
+        const SizedBox(height: 30),
+        const SectionTitle(
+          title: 'Astrology Insights',
+          subtitle: 'Learn the foundations of Vedic astrology',
+        ),
+        const SizedBox(height: 18),
+        const FeatureTile(
+          icon: Icons.wb_sunny_outlined,
+          title: 'Planets',
+          description: 'Understand the nine Vedic planetary influences.',
+          onTap: _showComingSoon,
+        ),
+        const FeatureTile(
+          icon: Icons.home_work_outlined,
+          title: 'Houses',
+          description: 'Learn about the twelve houses of a birth chart.',
+          onTap: _showComingSoon,
+        ),
+        const FeatureTile(
+          icon: Icons.stars_outlined,
+          title: 'Nakshatras',
+          description: 'Explore the 27 lunar constellations.',
+          onTap: _showComingSoon,
+        ),
+        const FeatureTile(
+          icon: Icons.brightness_5_outlined,
+          title: 'Dashas',
+          description: 'Discover planetary period concepts.',
+          onTap: _showComingSoon,
+        ),
+        const FeatureTile(
+          icon: Icons.menu_book_outlined,
+          title: 'Vedic Astrology Basics',
+          description: 'Build your understanding step by step.',
+          onTap: _showComingSoon,
+        ),
+      ],
     );
   }
 }
+
+// ------------------------------------------------------------
+// MATCH PAGE
+// ------------------------------------------------------------
 
 class MatchPage extends StatelessWidget {
   const MatchPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const SimplePage(
-      icon: Icons.favorite_outline,
-      title: 'Compatibility',
-      subtitle: 'Explore relationship compatibility and Kundali matching.',
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const BrandHeader(),
+        const SizedBox(height: 30),
+        const SectionTitle(
+          title: 'Compatibility',
+          subtitle: 'Explore traditional Vedic matching',
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: navy2,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: gold.withAlpha(70)),
+          ),
+          child: const Column(
+            children: [
+              Icon(
+                Icons.favorite,
+                color: gold,
+                size: 50,
+              ),
+              SizedBox(height: 15),
+              Text(
+                'Kundali Matching',
+                style: TextStyle(
+                  color: cream,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'A compatibility module for comparing two birth profiles '
+                'will be developed here.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, height: 1.6),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const FeatureTile(
+          icon: Icons.favorite_border,
+          title: 'Guna Milan',
+          description: 'Traditional Ashtakoota matching.',
+          onTap: _showComingSoon,
+        ),
+        const FeatureTile(
+          icon: Icons.people_outline,
+          title: 'Partner Profiles',
+          description: 'Prepare profiles for compatibility analysis.',
+          onTap: _showComingSoon,
+        ),
+      ],
     );
   }
 }
+
+// ------------------------------------------------------------
+// PROFILE PAGE
+// ------------------------------------------------------------
 
 class ProfilePage extends StatelessWidget {
   final BirthProfile? profile;
@@ -739,55 +1224,112 @@ class ProfilePage extends StatelessWidget {
       children: [
         const BrandHeader(),
         const SizedBox(height: 30),
-        const SectionTitle('My Profile'),
-        const SizedBox(height: 16),
-        ProfileCard(profile: profile, onCreate: onCreate),
+        const SectionTitle(
+          title: 'My Profile',
+          subtitle: 'Manage your JyotirNova birth information',
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: navy2,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: gold.withAlpha(70)),
+          ),
+          child: Column(
+            children: [
+              const CircleAvatar(
+                radius: 34,
+                backgroundColor: navy3,
+                child: Icon(
+                  Icons.person,
+                  color: gold,
+                  size: 38,
+                ),
+              ),
+              const SizedBox(height: 15),
+              Text(
+                profile?.name ?? 'No profile created',
+                style: const TextStyle(
+                  color: cream,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 19,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (profile != null) ...[
+                _profileRow('Date of Birth', profile!.date),
+                _profileRow('Time of Birth', profile!.time),
+                _profileRow('Birth Place', profile!.place),
+              ] else
+                const Text(
+                  'Add your birth details to get started.',
+                  style: TextStyle(color: muted),
+                ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: onCreate,
+                  icon: const Icon(Icons.edit),
+                  label: Text(
+                    profile == null ? 'Create Profile' : 'Edit Profile',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: gold,
+                    foregroundColor: navy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 25),
+        const SectionTitle(title: 'Application'),
+        const SizedBox(height: 10),
+        const ListTile(
+          leading: Icon(Icons.auto_awesome, color: gold),
+          title: Text('JyotirNova'),
+          subtitle: Text('Ancient Wisdom. Cosmic Intelligence.'),
+        ),
+        const ListTile(
+          leading: Icon(Icons.info_outline, color: gold),
+          title: Text('Version'),
+          subtitle: Text('1.0.0'),
+        ),
       ],
+    );
+  }
+
+  Widget _profileRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: muted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(color: cream),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class SimplePage extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
+// ------------------------------------------------------------
+// COMING SOON MESSAGE
+// ------------------------------------------------------------
 
-  const SimplePage({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const BrandHeader(),
-            const SizedBox(height: 40),
-            Icon(icon, color: gold, size: 58),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: const TextStyle(
-                color: gold,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: cream),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+void _showComingSoon() {
+  // Reserved for future interactive modules.
 }

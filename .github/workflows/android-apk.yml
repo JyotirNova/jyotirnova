@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-            - name: Analyze project
+      - name: Analyze project
         run: flutter analyze lib
 
       - name: Build debug APK

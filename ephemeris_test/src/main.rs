@@ -10,6 +10,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("UTC: 24 January 1991, 20:00");
     println!("-----------------------------------");
 
+    // Julian Day
     let jd_result = dispatch::call(
         "julday",
         &[
@@ -27,6 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("Julian Day: {:.8}", jd);
 
+    // Lahiri ayanamsa
     dispatch::call(
         "set_sid_mode",
         &[
@@ -40,8 +42,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         dispatch::call("get_ayanamsa_ut", &[Value::Num(jd)])?;
 
     println!("Lahiri Ayanamsa: {:?}", ayanamsa);
-    println!("-----------------------------------");
 
+    // Planetary positions
     let flags = 65536 + 256;
 
     let planets = [
@@ -59,6 +61,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (11, "True Rahu"),
     ];
 
+    println!("-----------------------------------");
     println!("Sidereal planetary positions");
 
     let mut mean_rahu = 0.0;
@@ -77,13 +80,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if planet_id == 10 || planet_id == 11 {
             if let Some(data) = result.get("data") {
                 if let Some(values) = data.as_list() {
-                    if let Some(longitude) = values.first() {
-                        if let Some(value) = longitude.as_f64() {
-                            if planet_id == 10 {
-                                mean_rahu = value;
-                            } else {
-                                true_rahu = value;
-                            }
+                    if let Some(value) = values.first()
+                        .and_then(|v| v.as_f64())
+                    {
+                        if planet_id == 10 {
+                            mean_rahu = value;
+                        } else {
+                            true_rahu = value;
                         }
                     }
                 }
@@ -93,19 +96,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("{}: {:?}", name, result);
     }
 
-    let mean_ketu = (mean_rahu + 180.0) % 360.0;
-    let true_ketu = (true_rahu + 180.0) % 360.0;
+    println!("Mean Ketu: {:.8}", (mean_rahu + 180.0) % 360.0);
+    println!("True Ketu: {:.8}", (true_rahu + 180.0) % 360.0);
+
+    // Hyderabad coordinates
+    let latitude = 17.0 + 23.0 / 60.0;
+    let longitude = 78.0 + 27.0 / 60.0;
+
+    // Sidereal Whole Sign houses
+    println!("-----------------------------------");
+    println!("SIDEREAL WHOLE SIGN HOUSE CALCULATION");
+
+    let houses = dispatch::call(
+        "houses_ex",
+        &[
+            Value::Num(jd),
+            Value::Int(65536),
+            Value::Num(latitude),
+            Value::Num(longitude),
+            Value::Str("W".to_string()),
+        ],
+    )?;
+
+    println!("House calculation result: {:?}", houses);
 
     println!("-----------------------------------");
-    println!("Calculated lunar nodes");
-
-    println!("Mean Rahu: {:.8}", mean_rahu);
-    println!("Mean Ketu: {:.8}", mean_ketu);
-    println!("True Rahu: {:.8}", true_rahu);
-    println!("True Ketu: {:.8}", true_ketu);
-
-    println!("-----------------------------------");
-    println!("Ketu validation completed.");
+    println!("Ascendant and house validation completed.");
 
     Ok(())
 }

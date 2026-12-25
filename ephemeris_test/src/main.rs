@@ -108,7 +108,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("SIDEREAL WHOLE SIGN HOUSE CALCULATION");
 
     let houses = dispatch::call(
-        "houses_ex",
+        "houses_ex2",
         &[
             Value::Num(jd),
             Value::Int(65536),

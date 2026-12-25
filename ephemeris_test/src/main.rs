@@ -10,7 +10,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("UTC: 24 January 1991, 20:00");
     println!("-----------------------------------");
 
-    // Convert UTC date and time into Julian Day.
     let jd_result = dispatch::call(
         "julday",
         &[
@@ -28,7 +27,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("Julian Day: {:.8}", jd);
 
-    // Select Lahiri / Chitrapaksha ayanamsa.
     dispatch::call(
         "set_sid_mode",
         &[
@@ -43,10 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("Lahiri Ayanamsa: {:?}", ayanamsa);
     println!("-----------------------------------");
-    println!("Sidereal planetary positions");
-    println!("-----------------------------------");
 
-    // SEFLG_SIDEREAL (65536) + SEFLG_SPEED (256)
     let flags = 65536 + 256;
 
     let planets = [
@@ -64,6 +59,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (11, "True Rahu"),
     ];
 
+    println!("Sidereal planetary positions");
+
+    let mut mean_rahu = 0.0;
+    let mut true_rahu = 0.0;
+
     for (planet_id, name) in planets {
         let result = dispatch::call(
             "calc_ut",
@@ -74,11 +74,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ],
         )?;
 
+        if planet_id == 10 || planet_id == 11 {
+            if let Some(data) = result.get("data") {
+                if let Some(values) = data.as_list() {
+                    if let Some(longitude) = values.first() {
+                        if let Some(value) = longitude.as_f64() {
+                            if planet_id == 10 {
+                                mean_rahu = value;
+                            } else {
+                                true_rahu = value;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         println!("{}: {:?}", name, result);
     }
 
+    let mean_ketu = (mean_rahu + 180.0) % 360.0;
+    let true_ketu = (true_rahu + 180.0) % 360.0;
+
     println!("-----------------------------------");
-    println!("Extended planetary validation completed.");
+    println!("Calculated lunar nodes");
+
+    println!("Mean Rahu: {:.8}", mean_rahu);
+    println!("Mean Ketu: {:.8}", mean_ketu);
+    println!("True Rahu: {:.8}", true_rahu);
+    println!("True Ketu: {:.8}", true_ketu);
+
+    println!("-----------------------------------");
+    println!("Ketu validation completed.");
 
     Ok(())
 }

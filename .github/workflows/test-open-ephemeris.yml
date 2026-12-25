@@ -1,0 +1,29 @@
+
+name: Test Open Ephemeris Engine
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-engine:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Open Ephemeris
+        uses: actions/checkout@v4
+        with:
+          repository: varun1505/open-ephemeris
+          ref: main
+          path: open-ephemeris
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check Rust version
+        run: rustc --version
+
+      - name: Test astronomy calculation core
+        run: cargo test -p open-ephemeris --manifest-path open-ephemeris/Cargo.toml

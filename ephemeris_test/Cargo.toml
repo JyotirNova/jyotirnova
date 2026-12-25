@@ -1,0 +1,9 @@
+
+[package]
+name = "jyotirnova-ephemeris-test"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+open-ephemeris = { git = "https://github.com/varun1505/open-ephemeris", branch = "main" }

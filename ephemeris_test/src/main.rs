@@ -10,7 +10,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("UTC: 24 January 1991, 20:00");
     println!("-----------------------------------");
 
-    // Convert the UTC date and time into Julian Day.
+    // Convert UTC date and time into Julian Day.
     let jd_result = dispatch::call(
         "julday",
         &[
@@ -38,15 +38,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ],
     )?;
 
-    let ayanamsa = dispatch::call(
-        "get_ayanamsa_ut",
-        &[Value::Num(jd)],
-    )?;
+    let ayanamsa =
+        dispatch::call("get_ayanamsa_ut", &[Value::Num(jd)])?;
 
     println!("Lahiri Ayanamsa: {:?}", ayanamsa);
     println!("-----------------------------------");
     println!("Sidereal planetary positions");
-    
+    println!("-----------------------------------");
+
     // SEFLG_SIDEREAL (65536) + SEFLG_SPEED (256)
     let flags = 65536 + 256;
 
@@ -58,6 +57,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (4, "Mars"),
         (5, "Jupiter"),
         (6, "Saturn"),
+        (7, "Uranus"),
+        (8, "Neptune"),
+        (9, "Pluto"),
         (10, "Mean Rahu"),
         (11, "True Rahu"),
     ];
@@ -76,7 +78,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     println!("-----------------------------------");
-    println!("Validation calculation completed.");
+    println!("Extended planetary validation completed.");
 
     Ok(())
 }

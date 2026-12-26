@@ -1,0 +1,24 @@
+name: Test JyotirNova Rust Bridge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-rust-bridge:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check Rust bridge
+        run: cargo check --manifest-path rust/Cargo.toml
+
+      - name: Build Rust bridge
+        run: cargo build --manifest-path rust/Cargo.toml
